@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>QueueOpt — Crowd Flow Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg: #060b12;
+  --bg2: #0c1520;
+  --bg3: #101d2c;
+  --border: rgba(255,255,255,0.07);
+  --accent: #00e5a0;
+  --accent2: #00b8ff;
+  --dim: rgba(255,255,255,0.38);
+  --body: rgba(255,255,255,0.72);
+  --head: #ffffff;
+  --mono: 'DM Mono', monospace;
+  --sans: 'DM Sans', sans-serif;
+  --display: 'Syne', sans-serif;
+}
+html{scroll-behavior:smooth}
+body{
+background:var(--bg);
+color:var(--body);
+font-family:var(--sans);
+font-size:15px;           /* уменьшил базовый размер */
+line-height:1.7;
+overflow-x:hidden;
+}
+
+/* ── Grid overlay ────────────────────────────── */
+body::before{
+content:'';
+position:fixed;
+inset:0;
+background-image:
+linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+background-size:60px 60px;
+pointer-events:none;
+z-index:0;
+}
+
+/* ── Nav ─────────────────────────────────────── */
+nav{
+position:fixed;top:0;left:0;right:0;z-index:100;
+display:flex;align-items:center;justify-content:space-between;
+padding:0 48px;height:64px;
+background:rgba(6,11,18,0.85);
+backdrop-filter:blur(12px);
+border-bottom:1px solid var(--border);
+}
+.logo{
+font-family:var(--display);
+font-size:19px;font-weight:800;
+color:var(--head);
+letter-spacing:-0.5px;
+}
+.logo span{color:var(--accent)}
+.nav-links{display:flex;gap:32px}
+.nav-links a{
+font-size:13px;letter-spacing:0.04em;
+color:var(--dim);text-decoration:none;
+transition:color .2s;
+font-family:var(--mono);
+}
+.nav-cta{
+background:var(--accent);
+color:#060b12;
+font-family:var(--mono);font-size:12px;font-weight:500;
+letter-spacing:0.08em;
+padding:8px 20px;border:none;cursor:pointer;
+transition:opacity .2s;
+text-decoration:none;
+}
+
+/* ── Hero ────────────────────────────────────── */
+.hero{
+min-height:100vh;
+display:flex;flex-direction:column;
+justify-content:center;align-items:flex-start;
+padding:100px 48px 80px;
+max-width:1200px;margin:0 auto;
+}
+.hero-eyebrow{
+font-family:var(--mono);font-size:11px;
+letter-spacing:0.18em;color:var(--accent);
+margin-bottom:20px;
+display:flex;align-items:center;gap:10px;
+}
+.hero h1{
+font-family:var(--display);
+font-size:clamp(42px,6vw,72px);   /* сильно уменьшил */
+font-weight:800;
+line-height:0.95;
+letter-spacing:-2.5px;
+color:var(--head);
+margin-bottom:28px;
+max-width:780px;
+}
+.hero h1 em{
+font-style:normal;
+color:transparent;
+-webkit-text-stroke:1.5px var(--accent);
+}
+.hero-sub{
+font-size:17px;color:var(--body);
+max-width:520px;line-height:1.65;
+margin-bottom:48px;
+}
+
+/* ── Заголовки по всему сайту ───────────────── */
+.section-h{
+font-family:var(--display);
+font-size:clamp(28px,4vw,46px);   /* уменьшил */
+font-weight:800;letter-spacing:-1.3px;
+color:var(--head);line-height:1.05;
+margin-bottom:24px;
+}
+h3{
+font-size:19px !important;
+}
+
+/* ── Остальные тексты ───────────────────────── */
+.stat-num{font-size:38px;}
+.problem-card p,
+.step p,
+.pillar p,
+.case-desc{
+font-size:14.5px;
+}
+.constraint-body p{
+font-size:13.5px;
+}
+
+/* ── Остальное без изменений (можно оставить как было) */
+.btn-primary,
+.btn-ghost,
+.nav-cta{
+font-size:12px;
+padding:13px 28px;
+}
+
+.stats-strip{padding:0 48px;}
+.stats-inner{display:grid;grid-template-columns:repeat(4,1fr);}
+.stat-label{font-size:11px;}
+
+.problem,.how,.pillars,.case,.model,.cta{
+padding:100px 48px;
+}
+
+.steps,.pillars-grid{grid-template-columns:repeat(auto-fit, minmax(300px,1fr)); gap:24px;}
+
+@media(max-width:860px){
+  .hero,.problem,.how,.pillars,.case,.model,.cta{padding:80px 24px;}
+  .hero h1{font-size:clamp(36px,8vw,58px);}
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Queue<span>Opt</span></div>
+  <div class="nav-links">
+    <a href="#problem">Problem</a>
+    <a href="#model">Model</a>
+    <a href="#case">Case Study</a>
+    <a href="#contact">Contact</a>
+  </div>
+  <a href="#contact" class="nav-cta">REQUEST DEMO</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">MATHEMATICAL CROWD OPTIMISATION</div>
+  <h1>Every second<br/>at the <em>gate</em><br/>counts<span class="cursor"></span></h1>
+  <p class="hero-sub">
+    QueueOpt uses Mixed-Integer Linear Programming to assign 
+    fan groups to gates and time slots — maximising safety, 
+    speed, and comfort simultaneously.
+  </p>
+  <div class="hero-actions">
+    <a href="#case" class="btn-primary">SEE SOFI STADIUM CASE →</a>
+    <a href="#model" class="btn-ghost">VIEW THE MODEL</a>
+  </div>
+</section>
+
+<!-- STATS STRIP -->
+<div class="stats-strip">
+  <div class="stats-inner">
+    <div class="stat-item">
+      <div class="stat-num">70<span>k+</span></div>
+      <div class="stat-label">fans per game optimised</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">&lt;2<span>s</span></div>
+      <div class="stat-label">solve time, CBC solver</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">3<span>×</span></div>
+      <div class="stat-label">objectives, one model</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">0<span>%</span></div>
+      <div class="stat-label">commercial solver required</div>
+    </div>
+  </div>
+</div>
+
+<!-- PROBLEM -->
+<section class="problem" id="problem">
+  <div class="problem-left">
+    <div class="section-tag">// THE PROBLEM</div>
+    <h2 class="section-h">Crowd chaos<br/>is a solved<br/>problem.</h2>
+    <p style="color:var(--body);font-size:15px;line-height:1.7">
+      Stampedes, bottlenecks, and 45-minute gate queues are not 
+      inevitable. They are the result of ad-hoc planning. 
+      With the right mathematical model, every fan can be 
+      assigned the right gate at the right time — before the 
+      event even starts.
+    </p>
+  </div>
+  <div class="problem-right">
+    <div class="problem-card">
+      <div class="problem-card-head">// SAFETY RISK</div>
+      <p>Uncontrolled surges at gate chokepoints cause dangerous crowd density — the leading cause of stadium disasters worldwide.</p>
+    </div>
+    <div class="problem-card">
+      <div class="problem-card-head">// OPERATIONAL WASTE</div>
+      <p>Manual gate scheduling leaves throughput on the table. Most stadiums operate at 60–70% of their real entry capacity.</p>
+    </div>
+    <div class="problem-card">
+      <div class="problem-card-head">// FAN EXPERIENCE</div>
+      <p>Long queues correlate directly with lower satisfaction scores, reduced in-stadium spending, and churn from season tickets.</p>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how" id="how">
+  <div class="how-inner">
+    <div class="how-header">
+      <div class="section-tag" style="text-align:center">// HOW IT WORKS</div>
+      <h2 class="section-h" style="text-align:center;max-width:540px;margin:0 auto">
+        Three steps from data to optimal schedule
+      </h2>
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">STEP 01</div>
+        <div class="step-icon">⬡</div>
+        <h3>Ingest &amp; parametrise</h3>
+        <p>We load your stadium's gate layout, capacities <code>C_i</code>, ticket data <code>N_j</code>, section distances <code>d_ij</code>, and staff schedules <code>a_it</code> into the model. No manual tuning.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">STEP 02</div>
+        <div class="step-icon">∑</div>
+        <h3>Solve the MILP</h3>
+        <p>Our engine formulates a Mixed-Integer Linear Program with 8 constraint families and a weighted tri-objective function. CBC or Gurobi solves it in seconds.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">STEP 03</div>
+        <div class="step-icon">▶</div>
+        <h3>Deploy &amp; adapt</h3>
+        <p>The output is a per-gate, per-minute flow schedule. During the event, a rolling-horizon re-solve adapts to real-world deviations in under 5 seconds.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- THREE PILLARS -->
+<section class="pillars" id="pillars">
+  <div class="pillars-inner">
+    <div class="pillars-header">
+      <div class="section-tag">// OBJECTIVE FUNCTION</div>
+      <h2 class="section-h">One function.<br/>Three goals.</h2>
+    </div>
+    <div class="pillars-grid">
+
+      <div class="pillar safety">
+        <div class="pillar-symbol">𝒮</div>
+        <div class="pillar-label">W₁ · SAFETY</div>
+        <h3>Crush prevention</h3>
+        <p>We minimise average gate utilisation ratio ρ_it across all gates and all time slots. An α-buffer (default 75%) ensures no gate ever operates at dangerous density.</p>
+        <div class="pillar-formula">
+          𝒮(x) = 1 − (1 / |I|·|T|) · Σ ρ_it<br/>
+          ρ_it = Σⱼ x_ijt / C_i
+        </div>
+      </div>
+
+      <div class="pillar speed">
+        <div class="pillar-symbol">𝒱</div>
+        <div class="pillar-label">W₂ · VELOCITY</div>
+        <h3>Fast clearance</h3>
+        <p>We minimise normalised delay relative to each group's window start τ_j^s. The model pushes fans through early, uniformly — not in a last-minute rush.</p>
+        <div class="pillar-formula">
+          𝒱(x) = 1 − Σ (t − τⱼˢ)·x_ijt / (|T|·N)<br/>
+          N = Σⱼ Nⱼ  (total attendees)
+        </div>
+      </div>
+
+      <div class="pillar comfort">
+        <div class="pillar-symbol">𝒦</div>
+        <div class="pillar-label">W₃ · COMFORT</div>
+        <h3>Minimal walking</h3>
+        <p>We minimise total walking distance by routing each group through the nearest appropriate gate. Distance matrix d_ij is built from the stadium's floor plan.</p>
+        <div class="pillar-formula">
+          𝒦(x) = 1 − Σ d_ij · x_ijt / (d_max · N)<br/>
+          d_max = max_ij d_ij  (normaliser)
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- CASE STUDY -->
+<section class="case" id="case">
+  <div class="case-inner">
+    <div>
+      <div class="section-tag">// TEST CASE</div>
+      <h2 class="section-h">SoFi Stadium,<br/>Los Angeles</h2>
+      <div class="case-meta">
+        <div class="case-meta-line">Location <span>Inglewood, California</span></div>
+        <div class="case-meta-line">Capacity <span>70,240 (NFL)</span></div>
+        <div class="case-meta-line">Gates <span>12 entries (8 regular, 4 VIP)</span></div>
+        <div class="case-meta-line">Window <span>120 minutes pre-kickoff</span></div>
+        <div class="case-meta-line">Solver <span>PuLP + CBC (open-source)</span></div>
+      </div>
+      <p class="case-desc">
+        SoFi Stadium — home of the LA Rams and LA Chargers — 
+        was selected as our benchmark instance. Its 12-gate layout, 
+        8 distinct fan groups, and strict NFL Operations Manual 
+        safety standards (α = 0.75, K_min = 6) make it an ideal 
+        real-world stress test.
+      </p>
+      <div class="results-grid">
+        <div class="result-box">
+          <div class="r-num"><span>1.9</span>s</div>
+          <div class="r-label">Total solve time</div>
+        </div>
+        <div class="result-box">
+          <div class="r-num">109<span>/120</span></div>
+          <div class="r-label">Minutes to clear all fans</div>
+        </div>
+        <div class="result-box">
+          <div class="r-num"><span>0.87</span></div>
+          <div class="r-label">Comfort score 𝒦</div>
+        </div>
+        <div class="result-box">
+          <div class="r-num">11<span>min</span></div>
+          <div class="r-label">Buffer before kickoff</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <table class="gate-table">
+        <thead>
+          <tr>
+            <th>Entry</th>
+            <th>Type</th>
+            <th>Cap (ppl/min)</th>
+            <th>Utilisation</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Entry 01–02</td>
+            <td class="badge badge-regular">REGULAR</td>
+            <td>150</td>
+            <td><div class="cap-bar"><div class="bar-bg"><div class="bar-fill" style="width:75%"></div></div><span style="font-size:11px;color:var(--accent)">75%</span></div></td>
+          </tr>
+          <tr>
+            <td>Entry 03–05</td>
+            <td class="badge badge-regular">REGULAR</td>
+            <td>150</td>
+            <td><div class="cap-bar"><div class="bar-bg"><div class="bar-fill" style="width:75%"></div></div><span style="font-size:11px;color:var(--accent)">75%</span></div></td>
+          </tr>
+          <tr>
+            <td>Entry 06–07</td>
+            <td class="badge badge-vip">VIP</td>
+            <td>40</td>
+            <td><div class="cap-bar"><div class="bar-bg"><div class="bar-fill" style="width:75%"></div></div><span style="font-size:11px;color:var(--accent)">75%</span></div></td>
+          </tr>
+          <tr>
+            <td>Entry 08</td>
+            <td class="badge badge-regular">REGULAR</td>
+            <td>150</td>
+            <td><div class="cap-bar"><div class="bar-bg"><div class="bar-fill" style="width:75%"></div></div><span style="font-size:11px;color:var(--accent)">75%</span></div></td>
+          </tr>
+          <tr>
+            <td>Entry 09</td>
+            <td class="badge badge-rest">MEDIA</td>
+            <td>20</td>
+            <td><div class="cap-bar"><div class="bar-bg"><div class="bar-fill" style="width:62%"></div></div><span style="font-size:11px;color:var(--dim)">62%</span></div></td>
+          </tr>
+          <tr>
+            <td>Entry 10</td>
+            <td class="badge badge-rest">STAFF</td>
+            <td>30</td>
+            <td><div class="cap-bar"><div class="bar-bg"><div class="bar-fill" style="width:58%"></div></div><span style="font-size:11px;color:var(--dim)">58%</span></div></td>
+          </tr>
+          <tr>
+            <td>Entry 11–12</td>
+            <td class="badge badge-vip">VIP</td>
+            <td>40</td>
+            <td><div class="cap-bar"><div class="bar-bg"><div class="bar-fill" style="width:75%"></div></div><span style="font-size:11px;color:var(--accent)">75%</span></div></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="margin-top:40px;border:1px solid var(--border);padding:24px">
+        <div class="section-tag" style="margin-bottom:16px">// KEY SOLVER FINDINGS</div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <span style="color:var(--accent);font-family:var(--mono);font-size:12px;white-space:nowrap;margin-top:2px">→ VIP routing</span>
+            <span style="font-size:13px;color:var(--dim)">All 2,000 VIP attendees routed to Entries 6, 7, 11, 12 — minimum walking distance enforced by 𝒦.</span>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <span style="color:var(--accent);font-family:var(--mono);font-size:12px;white-space:nowrap;margin-top:2px">→ Constraint 4</span>
+            <span style="font-size:13px;color:var(--dim)">Entries 3 &amp; 4 correctly zero-flow for slots 0–9 per availability matrix a_it.</span>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start">
+            <span style="color:var(--accent);font-family:var(--mono);font-size:12px;white-space:nowrap;margin-top:2px">→ Binding cap</span>
+            <span style="font-size:13px;color:var(--dim)">All regular gates hit exactly ρ = α = 0.75 — confirms full utilisation of available capacity.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODEL OVERVIEW -->
+<section class="model" id="model">
+  <div class="model-inner">
+    <div class="section-tag">// THE MATHEMATICS</div>
+    <h2 class="section-h">MILP formulation</h2>
+    <p style="max-width:560px;color:var(--body);font-size:15px">
+      The model is a Mixed-Integer Linear Program. 
+      All three objectives are normalised to [0,1] and combined 
+      into a single weighted objective. Weights are set by the event organiser.
+    </p>
+
+    <div class="model-formula">
+      <div class="model-formula-tag">OBJECTIVE</div>
+      <div class="formula-line">
+        <span class="kw">max</span> Z = 
+        <span class="var">w₁</span>·𝒮(x) + 
+        <span class="var">w₂</span>·𝒱(x) + 
+        <span class="var">w₃</span>·𝒦(x)
+        <span class="cmt">&nbsp;&nbsp;// w₁+w₂+w₃ = 1</span>
+      </div>
+      <div class="formula-line" style="margin-top:8px">
+        <span class="kw">where</span>&nbsp;
+        <span class="var">x_ijt</span> ∈ ℤ≥0 &nbsp;
+        <span class="cmt">// people from group j through gate i at slot t</span>
+      </div>
+      <div class="formula-line">
+        <span style="visibility:hidden">where</span>&nbsp;
+        <span class="var">y_it</span> ∈ {0,1} &nbsp;
+        <span class="cmt">// gate i open at slot t</span>
+      </div>
+    </div>
+
+    <div class="constraints">
+      <div class="constraint">
+        <div class="constraint-num">C1</div>
+        <div class="constraint-body">
+          <strong>Full coverage</strong>
+          <p>Every person in group j passes through exactly once: Σ x_ijt = N_j</p>
+        </div>
+      </div>
+      <div class="constraint">
+        <div class="constraint-num">C2</div>
+        <div class="constraint-body">
+          <strong>Gate capacity + binary link</strong>
+          <p>Flow cannot exceed capacity and is zero when gate is closed: Σⱼ x_ijt ≤ C_i · y_it</p>
+        </div>
+      </div>
+      <div class="constraint">
+        <div class="constraint-num">C3</div>
+        <div class="constraint-body">
+          <strong>Time window</strong>
+          <p>Groups can only enter within their admissible window [τⱼˢ, τⱼᵉ]</p>
+        </div>
+      </div>
+      <div class="constraint">
+        <div class="constraint-num">C4</div>
+        <div class="constraint-body">
+          <strong>Technical availability</strong>
+          <p>Gate i cannot open at slot t if a_it = 0 (inspection, staffing)</p>
+        </div>
+      </div>
+      <div class="constraint">
+        <div class="constraint-num">C5</div>
+        <div class="constraint-body">
+          <strong>Minimum open gates</strong>
+          <p>At all times, at least K_min gates must be open (fire code)</p>
+        </div>
+      </div>
+      <div class="constraint">
+        <div class="constraint-num">C6</div>
+        <div class="constraint-body">
+          <strong>Operational continuity</strong>
+          <p>Once opened, a gate stays open for at least Δ consecutive slots</p>
+        </div>
+      </div>
+      <div class="constraint">
+        <div class="constraint-num">C7</div>
+        <div class="constraint-body">
+          <strong>Anti-crush density cap</strong>
+          <p>Flow is capped at α·C_i per gate per slot (default α = 0.75)</p>
+        </div>
+      </div>
+      <div class="constraint">
+        <div class="constraint-num">C8</div>
+        <div class="constraint-body">
+          <strong>Domain</strong>
+          <p>x_ijt ∈ ℤ≥0, y_it ∈ {0,1} — people are indivisible, gates are binary</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta" id="contact">
+  <div class="cta-inner">
+    <div class="section-tag" style="justify-content:center;display:flex">// GET STARTED</div>
+    <h2>Ready to optimise your stadium?</h2>
+    <p>Send us your gate layout and ticket data. We'll run the model and deliver a full entry schedule within 24 hours.</p>
+    <div class="cta-actions">
+      <a href="mailto:hello@queueopt.io" class="btn-primary">CONTACT US →</a>
+      <a href="#model" class="btn-ghost">READ THE MODEL</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Queue<span>Opt</span></div>
+  <div class="footer-copy">© 2025 QueueOpt. Crowd flow intelligence powered by mathematical optimisation.</div>
+</footer>
+
+<script>
+document.querySelectorAll('.bar-fill').forEach(el => {
+  const w = el.style.width;
+  el.style.width = '0%';
+  setTimeout(() => { el.style.width = w; }, 600);
+});
+
+const io = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting){
+      e.target.querySelectorAll('.bar-fill').forEach(b => {
+        const target = b.getAttribute('data-w') || b.style.width;
+        b.setAttribute('data-w', target);
+        b.style.width = '0%';
+        requestAnimationFrame(() => { b.style.width = target; });
+      });
+      io.unobserve(e.target);
+    }
+  });
+}, {threshold:0.3});
+
+document.querySelectorAll('.gate-table').forEach(t => io.observe(t));
+</script>
+
+</body>
+</html>
